@@ -21,6 +21,10 @@ export interface PaymentForSalaryAllocation {
   remaining_amount: number
 }
 
+export function calculateGrossSalary(daysWorked: number, dailyRate: number) {
+  return roundMoney(Number(daysWorked) * Number(dailyRate))
+}
+
 function paymentOrder(left: PaymentForSalaryAllocation, right: PaymentForSalaryAllocation) {
   if (left.payment_type !== right.payment_type) return left.payment_type === 'card_transfer' ? -1 : 1
   return left.payment_date.localeCompare(right.payment_date)
@@ -29,7 +33,7 @@ function paymentOrder(left: PaymentForSalaryAllocation, right: PaymentForSalaryA
 }
 
 function netSalary(row: SalaryForPaymentAllocation) {
-  return Math.max(roundMoney(Number(row.days_worked) * Number(row.daily_rate_snapshot) - Number(row.meal_count) * Number(row.meal_rate_snapshot)), 0)
+  return Math.max(roundMoney(calculateGrossSalary(row.days_worked, row.daily_rate_snapshot) - Number(row.meal_count) * Number(row.meal_rate_snapshot)), 0)
 }
 
 export function assignOpenSalaryPayments<T extends PaymentForSalaryAllocation>(

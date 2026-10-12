@@ -25,7 +25,7 @@ create table if not exists public.monthly_salaries (
   employee_id uuid not null references public.employees(id),
   salary_month date not null check (extract(day from salary_month) = 1),
   daily_rate_snapshot numeric(12, 2) not null check (daily_rate_snapshot > 0),
-  days_worked numeric(5, 2) not null default 0 check (days_worked >= 0 and days_worked <= 31),
+  days_worked numeric(5, 2) not null default 0 check (days_worked >= 0 and days_worked <= 40),
   meal_count integer not null default 0 check (meal_count >= 0),
   meal_rate_snapshot numeric(12, 2) not null default 1.50 check (meal_rate_snapshot > 0),
   notes text,

@@ -3,7 +3,7 @@ import type { Employee, EmployeeRate, MonthlySalary, SalaryClosePreview, SalaryM
 import { getBusinessDate } from '../../lib/businessDate'
 import { fetchAllPages } from '../../lib/pagination'
 import { roundMoney, sumMoney } from '../../lib/money'
-import { assignOpenSalaryPayments } from './salaryCalculations'
+import { assignOpenSalaryPayments, calculateGrossSalary } from './salaryCalculations'
 
 interface EmployeeRow extends Omit<Employee, 'rates' | 'current_rate'> {
   employee_daily_rates: EmployeeRate[] | null
@@ -64,7 +64,7 @@ function toSalary(row: SalaryRow, assignedPayments: AvailablePayment[]): Monthly
     origin_salary_month: payment.origin_salary_month,
     can_delete: payment.origin_closed_at === null,
   }))
-  const grossSalary = roundMoney(Number(row.days_worked) * Number(row.daily_rate_snapshot))
+  const grossSalary = calculateGrossSalary(row.days_worked, row.daily_rate_snapshot)
   const mealDeduction = roundMoney(Number(row.meal_count) * Number(row.meal_rate_snapshot))
   const cardTransferred = row.closed_at
     ? Number(row.closed_card_amount)

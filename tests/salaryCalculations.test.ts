@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assignOpenSalaryPayments, type PaymentForSalaryAllocation, type SalaryForPaymentAllocation } from '../src/modules/salaries/salaryCalculations'
+import { assignOpenSalaryPayments, calculateGrossSalary, type PaymentForSalaryAllocation, type SalaryForPaymentAllocation } from '../src/modules/salaries/salaryCalculations'
 
 function salary(id: string, month: string): SalaryForPaymentAllocation {
   return {
@@ -45,5 +45,15 @@ describe('open salary payment allocation', () => {
 
     expect(assignments.get('june')?.[0].remaining_amount).toBe(100)
     expect(assignments.get('july')?.[0].remaining_amount).toBe(150)
+  })
+})
+
+describe('gross salary calculation', () => {
+  it('calculates salary from worked days with two decimal places', () => {
+    expect(calculateGrossSalary(26.36, 50)).toBe(1318)
+  })
+
+  it('calculates salary at the 40-day upper limit', () => {
+    expect(calculateGrossSalary(40, 50)).toBe(2000)
   })
 })
