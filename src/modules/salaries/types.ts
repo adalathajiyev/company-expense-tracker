@@ -18,6 +18,8 @@ export interface Employee {
   current_rate: number | null
 }
 
+export type EmployeeChanges = Partial<Pick<Employee, 'name' | 'active'>>
+
 export interface SalaryPayment {
   id: string
   monthly_salary_id: string

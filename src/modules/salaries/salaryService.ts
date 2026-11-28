@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase'
-import type { Employee, EmployeeRate, MonthlySalary, SalaryClosePreview, SalaryMonthCloseResult, SalaryPayment, SalaryPaymentApplication, SalaryPaymentInput, SalaryStatus, SalaryWorkInput } from './types'
+import type { Employee, EmployeeChanges, EmployeeRate, MonthlySalary, SalaryClosePreview, SalaryMonthCloseResult, SalaryPayment, SalaryPaymentApplication, SalaryPaymentInput, SalaryStatus, SalaryWorkInput } from './types'
 import { getBusinessDate } from '../../lib/businessDate'
 import { fetchAllPages } from '../../lib/pagination'
 import { roundMoney, sumMoney } from '../../lib/money'
@@ -98,8 +98,16 @@ export async function createEmployee(name: string, dailyRate: number, effectiveF
   if (error) throw error
 }
 
+export async function updateEmployee(employeeId: string, changes: EmployeeChanges): Promise<Pick<Employee, 'id' | 'name' | 'active'>> {
+  const { data, error } = await supabase.from('employees').update(changes).eq('id', employeeId).select('id, name, active').maybeSingle()
+  if (error) throw error
+  if (!data) throw new Error('The employee could not be found or you no longer have permission to edit them.')
+  return data
+}
+
 export async function addEmployeeRate(employeeId: string, dailyRate: number, effectiveFrom: string) {
   const { error } = await supabase.from('employee_daily_rates').insert({ employee_id: employeeId, daily_rate: dailyRate, effective_from: effectiveFrom })
+  if (error?.code === '23505') throw new Error('This employee already has a rate for that effective date. Choose a different date.')
   if (error) throw error
 }
 
@@ -183,6 +191,12 @@ export async function ensureMonthlySalary(employeeId: string, salaryMonth: strin
   const { data: existing, error: lookupError } = await supabase.from('monthly_salaries').select('id').eq('employee_id', employeeId).eq('salary_month', monthDate).maybeSingle()
   if (lookupError) throw lookupError
   if (existing) return existing.id as string
+
+  const { data: employee, error: employeeError } = await supabase.from('employees').select('active').eq('id', employeeId).maybeSingle()
+  if (employeeError) throw employeeError
+  if (!employee) throw new Error('This employee could not be found.')
+  if (!employee.active) throw new Error('Reactivate this employee before creating a monthly salary for them.')
+
   const dailyRate = await getApplicableRate(employeeId, monthDate)
   const { data, error } = await supabase.from('monthly_salaries').insert({ employee_id: employeeId, salary_month: monthDate, daily_rate_snapshot: dailyRate }).select('id').single()
   if (error) throw error
